@@ -1,6 +1,6 @@
 from src.manager import Manager
 from src.models import Parameters
-
+import sys
 
 def print_section_header(title: str):
     """Print a formatted section header"""
@@ -62,12 +62,45 @@ def display_tenants(manager):
                 month_year = f"{transfer.settlement_month}/{transfer.settlement_year}" if transfer.settlement_month and transfer.settlement_year else "N/A"
                 print(f"      • {format_currency(transfer.amount_pln):>15}  Date: {transfer.date}  Period: {month_year}")
 
-
 if __name__ == '__main__':
-    parameters = Parameters()
-    manager = Manager(parameters)
+    if len(sys.argv) == 4:
+        apartment_key = sys.argv[1]
+        
+        try:
+            year = int(sys.argv[2])
+            month = int(sys.argv[3])
+        except ValueError:
+            print("Błąd: Rok i miesiąc muszą być liczbami.")
+            sys.exit(1)
 
-    display_apartments(manager)
-    display_tenants(manager)
-    
-    print(f"\n{'=' * 70}\n")
+        parameters = Parameters()
+        manager = Manager(parameters)
+
+        apartment_settlement = manager.get_settlement(apartment_key, year, month)
+
+        if not apartment_settlement:
+            print(f"Nie znaleziono kosztów dla mieszkania {apartment_key} w {month}/{year}.")
+            sys.exit(0)
+
+        tenant_settlements = manager.create_tenants_settlements(apartment_settlement)
+
+        print(f"\n--- Rozliczenie: {apartment_key} ({month}/{year}) ---")
+        print(f"Całkowity koszt mieszkania: {apartment_settlement.total_due_pln} PLN")
+        print("-" * 40)
+        
+        if not tenant_settlements:
+            print("Brak lokatorów do obciążenia kosztami w tym mieszkaniu.")
+        else:
+            print("Należności lokatorów:")
+            for ts in tenant_settlements:
+                print(f" - {ts.tenant}: {ts.total_due_pln:.2f} PLN")
+        print("-" * 40)
+
+    else:
+        parameters = Parameters()
+        manager = Manager(parameters)
+
+        display_apartments(manager)
+        display_tenants(manager)
+
+        print(f"\n{'=' * 70}\n")

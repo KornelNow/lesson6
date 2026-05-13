@@ -70,5 +70,32 @@ class Manager:
                 total_due_pln=apartment_settlement.total_due_pln / len(tenants_in_apartment)
             )
         for tenant in tenants_in_apartment ] 
-    
+        
+    def get_tax(self, year: int, month: int, tax_rate: float) -> int:
+        total_income = 0.0
+        
+        for transfer in self.transfers:
+            if transfer.settlement_year == year and transfer.settlement_month == month:
+                total_income += transfer.amount_pln
+                
+        tax_to_pay = round(total_income * tax_rate)
+        return tax_to_pay
+
+    def get_annual_report(self, year: int) -> dict:
+        total_incomes = 0.0
+        total_costs = 0.0
+        
+        for transfer in self.transfers:
+            if transfer.settlement_year == year:
+                total_incomes += transfer.amount_pln
+                
+        for bill in self.bills:
+            if bill.settlement_year == year:
+                total_costs += bill.amount_pln
+                
+        return {
+            "incomes": total_incomes,
+            "costs": total_costs,
+            "balance": total_incomes - total_costs
+        }
     
